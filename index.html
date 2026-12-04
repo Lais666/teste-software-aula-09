@@ -1,0 +1,656 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Aula 09 — Teste de Software: gestão de teste e de defeitos</title>
+<link rel="stylesheet" href="deck/deck.css?v=2">
+<link rel="stylesheet" href="deck/devcode.css">
+<style>
+  :root { --acento:#D7141D; --acento2:#0A8A94; --verde:#1f9d55; --laranja:#C26A00; }
+  .slide > p, .slide > h1, .slide > figure { margin:0; }
+  .slide > .card { position:absolute; }
+  .dcbox { position:absolute; }
+  .img-fallback { background: linear-gradient(135deg, #f7f7f3, #e4e4dc); }
+  @keyframes treme { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-8px)} 75%{transform:translateX(8px)} }
+  @keyframes pulsa { 50%{ transform:scale(1.03) } }
+  .confete { position:fixed; width:12px; height:18px; top:-20px; z-index:9999; pointer-events:none; animation:cai 1.6s linear forwards; }
+  @keyframes cai { to { transform:translateY(110vh) rotate(720deg); } }
+  .badge-quiz { position:absolute; right:96px; top:120px; font:400 34px/1 var(--tit); color:var(--branco); background:var(--acento); padding:12px 22px; border-radius:12px; transform:rotate(3deg); }
+  .btn { font:700 21px/1 var(--txt); padding:16px 22px; border-radius:14px; border:3px solid var(--tinta); background:var(--branco); cursor:pointer; transition:.2s var(--ease); }
+  .btn:hover { transform:translateY(-3px); }
+  .btn.at { background:var(--tinta); color:#fff; }
+  .btn.run { background:var(--acento2); border-color:var(--acento2); color:#fff; }
+  .rodape { font:500 24px/1.4 var(--txt); }
+  .lbl { display:inline-block; font:700 15px/1 var(--txt); padding:6px 11px; border-radius:20px; color:#fff; margin:0 4px 4px 0; }
+  .lbl.bug { background:#d73a4a; } .lbl.alta { background:#b60205; } .lbl.media { background:#d97706; } .lbl.baixa { background:#0e8a16; } .lbl.ver { background:#5319e7; }
+
+  /* capa */
+  #capa .bg { left:0; top:0; width:1600px; height:900px; object-fit:cover; }
+  #capa .veu { left:0; top:0; width:1600px; height:900px; background:linear-gradient(90deg, rgba(240,240,236,.97) 0%, rgba(240,240,236,.92) 45%, rgba(240,240,236,0) 78%); }
+  #capa .olho { left:96px; top:210px; font:700 22px/1 var(--mono); letter-spacing:.3em; color:var(--acento); }
+  #capa h1 { left:88px; top:262px; font-size:118px; }
+  #capa h1 span { display:block; }
+  #capa .sub { left:96px; top:620px; width:680px; font:500 28px/1.35 var(--txt); color:var(--tinta2); }
+  #capa .term { left:96px; top:740px; font:500 22px/1 var(--mono); color:var(--tinta2); }
+
+  /* quiz genérico */
+  .quizbox { left:96px; top:255px; width:1408px; }
+  .quizbox .pergunta { font:700 38px/1.2 var(--txt); margin-bottom:24px; }
+  .quizbox .ops { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  .quizbox .ops button { text-align:left; font:600 25px/1.25 var(--txt); padding:18px 24px; min-height:88px; border-radius:16px; border:2px solid var(--linha); background:var(--branco); cursor:pointer; display:flex; gap:18px; align-items:center; transition:.25s var(--ease); }
+  .quizbox .ops button b { flex:none; width:52px; height:52px; border-radius:50%; display:grid; place-items:center; background:var(--tinta); color:var(--branco); font:400 28px/1 var(--tit); }
+  .quizbox .ops button:hover:not(:disabled) { border-color:var(--tinta); transform:translateY(-3px); }
+  .quizbox .ops button.certa { border-color:var(--verde); background:#e6f6ec; animation:pulsa .5s; }
+  .quizbox .ops button.certa b { background:var(--verde); }
+  .quizbox .ops button.errada { border-color:var(--acento); background:#fdeaea; animation:treme .35s; }
+  .quizbox .ops button.errada b { background:var(--acento); }
+  .quizbox .ops button:disabled { cursor:default; }
+  .quizbox .explica { margin-top:18px; font:500 24px/1.35 var(--txt); color:var(--tinta2); opacity:0; transform:translateY(10px); transition:.4s var(--ease); min-height:66px; }
+  .quizbox .explica.on { opacity:1; transform:none; }
+  .quizbox .nav { margin-top:10px; display:flex; justify-content:space-between; align-items:center; font:600 22px/1 var(--mono); color:var(--cinza); }
+  .quizbox .nav button { font:700 22px/1 var(--txt); padding:14px 24px; border-radius:12px; border:2px solid var(--tinta); background:var(--tinta); color:var(--branco); cursor:pointer; visibility:hidden; }
+  .quizbox .nav button.on { visibility:visible; }
+
+  /* impacto */
+  .impacto .mega { left:96px; top:240px; font-size:116px; line-height:1; width:1400px; }
+  .impacto .sub { left:100px; top:640px; width:1250px; font:500 32px/1.35 var(--txt); color:var(--tinta2); }
+
+  /* gestao */
+  #gestao .grade3 { left:96px; top:258px; width:1408px; gap:20px; }
+  #gestao .card { padding:22px 26px; gap:8px; }
+  #gestao .card h3 { font-size:32px; }
+  #gestao .card p { font-size:19px; }
+  #gestao .ferr { left:96px; top:640px; width:1408px; display:flex; gap:12px; flex-wrap:wrap; align-items:center; font:600 20px/1 var(--txt); color:var(--tinta2); }
+  #gestao .ferr span.f { font:700 19px/1 var(--mono); padding:12px 16px; border-radius:10px; background:#fff; border:2px solid var(--linha); }
+
+  /* dcgestao */
+  #dcgestao table { left:96px; top:258px; width:1060px; border-collapse:separate; border-spacing:0; background:#fff; box-shadow:var(--sombra); font:600 21px/1.25 var(--txt); }
+  #dcgestao th, #dcgestao td { padding:13px 16px; border-bottom:1px solid var(--linha); text-align:left; }
+  #dcgestao th { font:400 24px/1 var(--tit); background:var(--tinta); color:#fff; }
+  #dcgestao td.s { color:var(--verde); font-weight:800; } #dcgestao td.p { color:var(--laranja); font-weight:800; } #dcgestao td.n { color:var(--acento); font-weight:800; }
+  #dcgestao td small { display:block; font:500 16px/1.3 var(--txt); color:var(--cinza); margin-top:3px; }
+  #dcgestao .lado { left:1190px; top:262px; width:314px; padding:22px 24px; }
+  #dcgestao .lado h3 { font-size:32px; }
+
+  /* da falha ao defeito */
+  #falha .dcbox { left:96px; top:252px; width:900px; height:530px; }
+  #falha .lado { left:1030px; top:252px; width:474px; display:flex; flex-direction:column; gap:12px; }
+  #falha .lado .btn { width:100%; }
+  #falha .vira { padding:20px 22px; opacity:.25; transition:.4s var(--ease); }
+  #falha .vira.on { opacity:1; }
+  #falha .vira h3 { font-size:30px; }
+  #falha .vira p { font-size:19px; }
+
+  /* ciclo */
+  #ciclo svg.g { left:96px; top:252px; width:1000px; height:500px; }
+  #ciclo svg.g .est rect { fill:#fff; stroke:var(--tinta); stroke-width:3; transition:.3s; }
+  #ciclo svg.g .est text { font:400 25px var(--tit); text-anchor:middle; dominant-baseline:middle; fill:var(--tinta); }
+  #ciclo svg.g .est.atual rect { fill:var(--acento2); stroke:var(--acento2); }
+  #ciclo svg.g .est.atual text { fill:#fff; }
+  #ciclo svg.g .est.fim rect { stroke:var(--verde); }
+  #ciclo svg.g .est.fim.atual rect { fill:var(--verde); }
+  #ciclo svg.g .est.rej rect { stroke:#6b6b66; stroke-dasharray:8 6; }
+  #ciclo svg.g .est.rej.atual rect { fill:#6b6b66; }
+  #ciclo svg.g path.t { fill:none; stroke:#9a9a90; stroke-width:3; marker-end:url(#setaC); transition:.3s; }
+  #ciclo svg.g path.t.on { stroke:var(--acento2); stroke-width:5; }
+  #ciclo svg.g text.rt { font:700 15px var(--mono); fill:var(--cinza); text-anchor:middle; }
+  #ciclo .lado { left:1130px; top:250px; width:374px; display:flex; flex-direction:column; gap:8px; }
+  #ciclo .lado .btn { width:100%; padding:12px 14px; font-size:19px; }
+  #ciclo .lado .log { font:600 14px/1.45 var(--mono); background:#0E1113; color:#E8EAE3; padding:10px 12px; border-radius:10px; min-height:110px; max-height:200px; overflow:hidden; white-space:pre-wrap; }
+  #ciclo .lado p { margin:0; font:500 17px/1.4 var(--txt); color:var(--tinta2); }
+
+  /* severidade x prioridade */
+  #sevprio .quad { left:150px; top:262px; width:760px; height:470px; display:grid; grid-template-columns:1fr 1fr; grid-template-rows:1fr 1fr; gap:10px; }
+  #sevprio .quad > div { background:#fff; border:2px solid var(--linha); border-radius:14px; padding:12px 14px; display:flex; flex-direction:column; gap:8px; }
+  #sevprio .quad > div > b { font:700 14px/1 var(--mono); letter-spacing:.08em; text-transform:uppercase; color:var(--cinza); }
+  #sevprio .quad > div.q11 { border-color:var(--acento); background:#fff6f6; }
+  #sevprio .quad .chip { font:600 17px/1.3 var(--txt); padding:8px 10px; border-radius:8px; background:var(--tinta); color:#fff; animation:pulsa .5s; }
+  #sevprio .eixoY { left:96px; top:262px; width:40px; height:470px; writing-mode:vertical-rl; transform:rotate(180deg); text-align:center; font:700 18px/40px var(--mono); letter-spacing:.15em; color:var(--tinta2); }
+  #sevprio .eixoX { left:150px; top:742px; width:760px; text-align:center; font:700 18px/1 var(--mono); letter-spacing:.15em; color:var(--tinta2); }
+  #sevprio .bugs { left:950px; top:262px; width:554px; display:flex; flex-direction:column; gap:10px; }
+  #sevprio .bugs button { text-align:left; font:600 20px/1.3 var(--txt); padding:14px 18px; border-radius:12px; border:2px solid var(--linha); background:#fff; cursor:pointer; transition:.2s; }
+  #sevprio .bugs button:hover:not(:disabled) { border-color:var(--tinta); transform:translateY(-2px); }
+  #sevprio .bugs button:disabled { opacity:.4; cursor:default; }
+  #sevprio .exp { left:950px; top:640px; width:554px; font:500 20px/1.4 var(--txt); color:var(--tinta2); min-height:100px; }
+
+  /* anatomia do relato */
+  #relato .ficha { left:96px; top:252px; width:900px; background:#fff; border:1px solid var(--linha); border-radius:14px; box-shadow:var(--sombra); padding:16px 26px; display:flex; flex-direction:column; gap:6px; }
+  #relato .ficha .c { display:grid; grid-template-columns:150px 1fr; gap:14px; font:500 18px/1.35 var(--txt); padding-bottom:6px; border-bottom:1px dashed var(--linha); }
+  #relato .ficha .c > b { font:700 14px/1.6 var(--mono); text-transform:uppercase; letter-spacing:.06em; color:var(--acento2); }
+  #relato .ficha .c ol { margin:0; padding-left:20px; }
+  #relato .lado { left:1030px; top:262px; width:474px; padding:24px 26px; }
+
+  /* conserte */
+  #conserte .ruim { left:96px; top:262px; width:600px; }
+  #conserte .bom { left:740px; top:262px; width:764px; }
+  #conserte .card { padding:20px 26px; gap:6px; }
+  #conserte .card h3 { font-size:32px; }
+  #conserte .card .lin { font:500 19px/1.35 var(--txt); padding:5px 0; border-bottom:1px dashed var(--linha); }
+  #conserte .card .lin > b { color:var(--acento2); font:700 14px/1 var(--mono); text-transform:uppercase; letter-spacing:.05em; display:block; margin-bottom:3px; }
+  #conserte .ruim .lin { color:var(--acento); }
+  #conserte .bom .lin.nova { animation:pulsa .5s; background:#e6f6ec; }
+  #conserte .acoes { left:96px; top:600px; display:flex; flex-direction:column; gap:12px; width:600px; }
+
+  /* issue */
+  #issue .gh { left:96px; top:252px; width:1408px; height:552px; background:#fff; border:1px solid #d0d7de; border-radius:12px; box-shadow:var(--sombra); font-family:var(--txt); color:#1f2328; overflow:hidden; }
+  #issue .gh .topo { padding:16px 24px; border-bottom:1px solid #d0d7de; }
+  #issue .gh .topo h4 { margin:0; font:600 30px/1.2 var(--txt); }
+  #issue .gh .topo h4 span { color:#59636e; font-weight:400; }
+  #issue .gh .topo .st { display:inline-block; margin-top:8px; font:600 16px/1 var(--txt); background:#1f883d; color:#fff; padding:7px 13px; border-radius:20px; }
+  #issue .gh .topo .st.fechada { background:#8250df; }
+  #issue .gh .topo small { font:500 16px var(--txt); color:#59636e; margin-left:8px; }
+  #issue .gh .corpo { display:grid; grid-template-columns:1fr 330px; height:440px; }
+  #issue .gh .md { padding:16px 24px; font:500 18px/1.45 var(--txt); border-right:1px solid #d0d7de; }
+  #issue .gh .md h5 { margin:8px 0 2px; font:700 18px/1.2 var(--txt); }
+  #issue .gh .md p, #issue .gh .md ol { margin:0; }
+  #issue .gh .md code { font:600 15px var(--mono); background:#f6f8fa; padding:2px 6px; border-radius:6px; }
+  #issue .gh .side { padding:12px 20px; display:flex; flex-direction:column; gap:4px; }
+  #issue .gh .side .it { padding:9px 0; border-bottom:1px solid #d0d7de; font:500 17px/1.35 var(--txt); }
+  #issue .gh .side .it > b { display:block; font:600 14px/1 var(--txt); color:#59636e; margin-bottom:6px; }
+
+  /* template */
+  #template .code { left:96px; top:252px; width:760px; font-size:18px; line-height:1.5; padding:22px 26px; }
+  #template .form { left:900px; top:252px; width:604px; background:#fff; border:1px solid #d0d7de; border-radius:12px; box-shadow:var(--sombra); padding:18px 22px; display:flex; flex-direction:column; gap:9px; font-family:var(--txt); }
+  #template .form h4 { margin:0; font:600 24px/1.2 var(--txt); }
+  #template .form label { font:600 16px/1 var(--txt); color:#1f2328; }
+  #template .form .in { border:1px solid #d0d7de; border-radius:6px; padding:8px 10px; font:500 16px/1.3 var(--txt); color:#59636e; background:#f6f8fa; }
+  #template .form .in.alto { min-height:44px; }
+  #template .rodape { left:96px; top:760px; width:1408px; font-size:20px; }
+
+  /* kanban */
+  #kanban .quadro { left:96px; top:252px; width:1060px; height:470px; display:grid; grid-template-columns:repeat(4, 1fr); gap:12px; }
+  #kanban .col { background:#f3f3ee; border-radius:14px; padding:12px; display:flex; flex-direction:column; gap:8px; }
+  #kanban .col > h4 { margin:0 0 4px; font:400 24px/1 var(--tit); text-transform:uppercase; display:flex; justify-content:space-between; }
+  #kanban .col > h4 i { font:700 16px/1 var(--mono); font-style:normal; background:var(--tinta); color:#fff; padding:5px 9px; border-radius:12px; }
+  #kanban .tk { background:#fff; border:1px solid var(--linha); border-radius:10px; padding:10px 12px; font:600 16px/1.3 var(--txt); box-shadow:0 2px 6px rgba(0,0,0,.06); animation:pulsa .4s; }
+  #kanban .tk small { display:block; font:600 13px/1 var(--mono); color:var(--cinza); margin-bottom:6px; }
+  #kanban .tk.reab { border:2px solid var(--acento); }
+  #kanban .lado { left:1190px; top:252px; width:314px; display:flex; flex-direction:column; gap:12px; }
+  #kanban .lado .btn { width:100%; }
+  #kanban .lado .dia { font:400 56px/1 var(--tit); color:var(--acento2); }
+  #kanban .lado p { margin:0; font:500 18px/1.4 var(--txt); color:var(--tinta2); }
+
+  /* metricas */
+  #metricas .grade3 { left:96px; top:262px; width:1408px; gap:20px; }
+  #metricas .card { padding:22px 26px; gap:8px; }
+  #metricas .card h3 { font-size:30px; }
+  #metricas .card .num { font:400 74px/1 var(--tit); color:var(--acento2); }
+  #metricas .card p { font-size:18px; }
+  #metricas .barras { display:flex; flex-direction:column; gap:7px; margin-top:4px; }
+  #metricas .barras div { display:grid; grid-template-columns:80px 1fr 30px; gap:8px; align-items:center; font:700 15px/1 var(--mono); }
+  #metricas .barras i { display:block; height:18px; border-radius:6px; width:0; transition:width .8s var(--ease); }
+  #metricas .rodape { left:96px; top:690px; width:1408px; font-size:22px; }
+
+  /* empatia */
+  #empatia .foto { left:96px; top:258px; width:520px; height:440px; }
+  #empatia .frases { left:660px; top:258px; width:844px; display:flex; flex-direction:column; gap:12px; }
+  #empatia .par { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  #empatia .par > div { padding:14px 16px; border-radius:12px; font:600 19px/1.35 var(--txt); }
+  #empatia .par .m { background:#fdeaea; color:var(--acento); border:2px solid #f3c3c3; }
+  #empatia .par .b { background:#e6f6ec; color:#14653a; border:2px solid #bfe5cc; opacity:0; transform:translateX(-10px); transition:.4s var(--ease); }
+  #empatia .par.on .b { opacity:1; transform:none; }
+  #empatia .acoes { display:flex; gap:12px; }
+  #empatia .rodape { left:96px; top:725px; width:1380px; font-size:21px; }
+
+  /* pratica */
+  #pratica .lista { left:96px; top:258px; width:740px; }
+  #pratica .lista li { font-size:22px; padding:11px 0 11px 34px; }
+  #pratica .lista li::before { top:25px; }
+  #pratica .dcbox { left:870px; top:252px; width:634px; height:520px; }
+
+  #fim h1 { left:96px; top:240px; width:1350px; font-size:120px; }
+  #fim .prox { left:100px; top:730px; font:600 30px/1.3 var(--txt); color:var(--tinta2); }
+</style>
+</head>
+<body data-titulo="Teste de Software · Aula 09" data-tema="papel">
+<div id="stage">
+
+  <!-- 1 CAPA -->
+  <section class="slide liso" id="capa" data-nome="Capa" data-sem-hud>
+    <img class="bg zoom img-fallback" src="img/capa.png" alt="">
+    <div class="veu"></div>
+    <div class="olho en" style="--d:100">// TESTE DE SOFTWARE · AULA 09</div>
+    <h1 class="mega"><span class="en" style="--d:200" data-scr>GESTÃO DE</span><span class="en" style="--d:300">TESTE E DE</span><span class="en destaque" style="--d:420">DEFEITOS</span></h1>
+    <p class="sub en" style="--d:600">Organizar o que foi testado, registrar cada bug de um jeito que o dev entende e acompanhar até ele ser corrigido.</p>
+    <div class="term en term-cursor" style="--d:800">Nova issue · #12 · v2: média 7,0 aparece como Recuperação</div>
+  </section>
+
+  <!-- 2 REVISAO -->
+  <section class="slide" id="revisao" data-nome="Revisão relâmpago">
+    <header class="cab"><span class="cod">// aula 08 em 60 segundos</span><h2 class="tit enx">Revisão relâmpago</h2></header>
+    <span class="badge-quiz pop">QUIZ</span>
+    <div class="quizbox en" style="--d:200" data-quiz='[
+      {"p":"Onde executamos os testes de uma versão nova?","o":["Em produção","No ambiente de teste/homologação","Só na máquina do dev","Tanto faz"],"c":1,"e":"Parecido com o real, com dados fictícios."},
+      {"p":"Testar 5,9 e 6,0 porque a regra muda em 6 é…","o":["Partição de equivalência","Valor-limite","Tabela de decisão","Exploratório"],"c":1,"e":"Os bugs moram nas fronteiras."},
+      {"p":"No DEV CODE, o resultado esperado da ficha vira…","o":["Abrir página","Clicar","Uma verificação (ex.: Verificar texto)","Pausar"],"c":2,"e":"É a verificação que decide passou ou falhou."}
+    ]'></div>
+  </section>
+
+  <!-- 3 GANCHO -->
+  <section class="slide impacto" id="gancho" data-nome="Não funciona">
+    <h1 class="mega"><span class="en">“A média</span><br><span class="en destaque" style="--d:200">não funciona!!!”</span></h1>
+    <p class="sub en" style="--d:500">O pior relato de bug do mundo. Qual média? Em que versão? Com quais notas? O que era para aparecer? Hoje a gente aprende a <b>registrar</b> e <b>acompanhar</b> um defeito de verdade. 🐞</p>
+  </section>
+
+  <!-- 4 GESTAO DE TESTE -->
+  <section class="slide" id="gestao" data-nome="Gestão de teste">
+    <header class="cab"><span class="cod">// 3.4.1 · ferramentas de gestão de teste</span><h2 class="tit enx">O que uma ferramenta de gestão guarda</h2></header>
+    <div class="grade3">
+      <div class="card canto" data-s="1"><div class="icw" data-ic="livro"></div><h3>Planejamento</h3><p>O plano, os requisitos e quais casos cobrem cada um (rastreabilidade).</p></div>
+      <div class="card canto" data-s="2"><div class="icw" data-ic="caneta"></div><h3>Casos e suítes</h3><p>Os casos organizados em suítes, com prioridade e passos.</p></div>
+      <div class="card canto" data-s="3"><div class="icw" data-ic="repete"></div><h3>Execução</h3><p>Cada rodada (ciclo): quem executou, quando, em que versão, passou ou falhou.</p></div>
+    </div>
+    <div class="ferr" data-s="4"><span>Exemplos no mercado:</span><span class="f">TestLink</span><span class="f">TestRail</span><span class="f">Xray (Jira)</span><span class="f">Zephyr (Jira)</span><span class="f">Qase</span><span>· e no curso: <b>DEV CODE</b></span></div>
+  </section>
+
+  <!-- 5 DEV CODE COMO GESTAO -->
+  <section class="slide" id="dcgestao" data-nome="DEV CODE como gestão">
+    <header class="cab"><span class="cod">// o que já temos</span><h2 class="tit enx">O DEV CODE dá conta de quanto?</h2></header>
+    <table class="en" style="--d:200">
+      <thead><tr><th>O que a gestão precisa</th><th>No DEV CODE</th></tr></thead>
+      <tbody>
+        <tr data-s="1"><td>Suítes e casos organizados</td><td class="s">✓ Suítes, casos e etapas<small>arrastando para reordenar</small></td></tr>
+        <tr data-s="2"><td>Executar e registrar o resultado</td><td class="s">✓ Executar caso, suíte ou tudo<small>passou · falhou · pulado</small></td></tr>
+        <tr data-s="3"><td>Evidência e histórico</td><td class="s">✓ Relatório HTML em relatorios/<small>com captura de tela e duração</small></td></tr>
+        <tr data-s="4"><td>Versionar e compartilhar</td><td class="p">± Enviar e Atualizar (GitHub)<small>o projeto vai para o repositório</small></td></tr>
+        <tr data-s="5"><td>Requisitos, plano e defeitos</td><td class="n">✗ Fica fora<small>plano e matriz (Aula 07/08) · defeitos no GitHub Issues</small></td></tr>
+      </tbody>
+    </table>
+    <div class="lado card canto enr" style="--d:400"><div class="icw" data-ic="alvo"></div><h3>Nosso kit</h3><p><b>DEV CODE</b> = casos, execução e relatório. <b>GitHub Issues</b> = defeitos. Juntos fazem a gestão.</p></div>
+  </section>
+
+  <!-- 6 DA FALHA AO DEFEITO -->
+  <section class="slide" id="falha" data-nome="Da falha ao defeito">
+    <header class="cab"><span class="cod">// versão v2 · rode o caso</span><h2 class="tit enx">Do vermelho à issue</h2></header>
+    <div class="dcbox en" style="--d:200" id="dcFalha"></div>
+    <div class="lado en" style="--d:300">
+      <button class="btn run" id="btnFalha">▶ Executar caso na v2</button>
+      <div class="vira card canto" id="vira1"><h3>1 · Falha</h3><p>O DEV CODE mostra o <b>sintoma</b>: esperado “Aprovado”, encontrado “Recuperação”.</p></div>
+      <div class="vira card canto" id="vira2"><h3>2 · Confirme</h3><p>Repita à mão. É do sistema ou do caso? Ambiente certo? Só então é <b>defeito</b>.</p></div>
+      <div class="vira card canto" id="vira3"><h3>3 · Registre</h3><p>Abra uma <b>issue</b> com passos, esperado, obtido e a captura do relatório.</p></div>
+    </div>
+  </section>
+
+  <!-- 7 QUIZ 1 -->
+  <section class="slide" id="quiz1" data-nome="Quiz 1">
+    <header class="cab"><span class="cod">// quiz 1</span><h2 class="tit enx">Valendo ponto!</h2></header>
+    <span class="badge-quiz pop">QUIZ</span>
+    <div class="quizbox en" style="--d:200" data-quiz='[
+      {"p":"Qual destas é uma ferramenta de gestão de teste?","o":["TestLink","Photoshop","Excel de notas","Edge"],"c":0,"e":"TestLink, TestRail, Xray, Zephyr e Qase guardam casos, execuções e resultados."},
+      {"p":"No nosso kit, onde ficam os defeitos?","o":["No relatório do DEV CODE","No GitHub Issues","Na cabeça do testador","No caso de teste"],"c":1,"e":"O DEV CODE mostra a falha; a issue registra e acompanha o defeito."},
+      {"p":"O caso ficou vermelho. Qual o próximo passo antes de abrir a issue?","o":["Apagar o caso","Confirmar: é o sistema, o caso ou o ambiente?","Marcar Pular","Mandar mensagem brava"],"c":1,"e":"Um caso errado ou a URL base errada também deixam vermelho."},
+      {"p":"Onde está a evidência da falha no DEV CODE?","o":["No relatório HTML, com captura de tela","Em lugar nenhum","Só no console","No Edge"],"c":0,"e":"relatorios/relatorio-…html: etapa, erro e captura."}
+    ]'></div>
+  </section>
+
+  <!-- 8 CICLO DE VIDA -->
+  <section class="slide" id="ciclo" data-nome="Ciclo de vida do defeito">
+    <header class="cab"><span class="cod">// 3.4.2 · leve o bug até o fim</span><h2 class="tit enx">Ciclo de vida do defeito</h2></header>
+    <svg class="g en" style="--d:200" viewBox="0 0 1000 500" id="grafoC">
+      <defs><marker id="setaC" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#9a9a90"/></marker></defs>
+      <path class="t" data-t="na" d="M200 118 L268 118"/><text class="rt" x="234" y="100">triagem</text>
+      <path class="t" data-t="ae" d="M450 118 L518 118"/><text class="rt" x="484" y="100">dev pega</text>
+      <path class="t" data-t="ec" d="M700 118 L788 118"/><text class="rt" x="744" y="100">corrigiu</text>
+      <path class="t" data-t="cr" d="M880 156 L880 328"/><text class="rt" x="945" y="245">nova versão</text>
+      <path class="t" data-t="rf" d="M790 368 L642 368"/><text class="rt" x="716" y="352">passou</text>
+      <path class="t" data-t="re" d="M800 330 L660 158"/><text class="rt" x="690" y="260">falhou: reaberto</text>
+      <path class="t" data-t="nx" d="M110 156 L110 328"/><text class="rt" x="200" y="245">não é bug</text>
+      <g class="est" data-e="N"><rect x="20" y="80" width="180" height="76" rx="14"/><text x="110" y="120">NOVO</text></g>
+      <g class="est" data-e="A"><rect x="270" y="80" width="180" height="76" rx="14"/><text x="360" y="120">ATRIBUÍDO</text></g>
+      <g class="est" data-e="E"><rect x="520" y="80" width="180" height="76" rx="14"/><text x="610" y="120">EM CORREÇÃO</text></g>
+      <g class="est" data-e="C"><rect x="790" y="80" width="180" height="76" rx="14"/><text x="880" y="120">CORRIGIDO</text></g>
+      <g class="est" data-e="R"><rect x="790" y="330" width="180" height="76" rx="14"/><text x="880" y="370">RETESTE</text></g>
+      <g class="est fim" data-e="F"><rect x="460" y="330" width="180" height="76" rx="14"/><text x="550" y="370">FECHADO</text></g>
+      <g class="est rej" data-e="X"><rect x="20" y="330" width="180" height="76" rx="14"/><text x="110" y="362">REJEITADO</text><text x="110" y="390" style="font-size:15px">duplicado · adiado</text></g>
+    </svg>
+    <div class="lado en" style="--d:300">
+      <div id="acoesC" style="display:flex;flex-direction:column;gap:8px"></div>
+      <button class="btn" id="resetC">↺ Recomeçar</button>
+      <div class="log" id="logC"></div>
+      <p>Quem <b>fecha</b> é quem testou: só depois do reteste passar.</p>
+    </div>
+  </section>
+
+  <!-- 9 SEVERIDADE X PRIORIDADE -->
+  <section class="slide" id="sevprio" data-nome="Severidade × prioridade">
+    <header class="cab"><span class="cod">// interativo · clique em cada bug</span><h2 class="tit enx">Severidade × prioridade</h2></header>
+    <div class="eixoY en" style="--d:200">SEVERIDADE (estrago) ↑</div>
+    <div class="quad en" style="--d:200" id="quad">
+      <div data-q="10"><b>Alta severidade · baixa prioridade</b></div>
+      <div data-q="11" class="q11"><b>Alta severidade · alta prioridade</b></div>
+      <div data-q="00"><b>Baixa severidade · baixa prioridade</b></div>
+      <div data-q="01"><b>Baixa severidade · alta prioridade</b></div>
+    </div>
+    <div class="eixoX en" style="--d:200">PRIORIDADE (urgência) →</div>
+    <div class="bugs en" style="--d:300" id="bugsSP"></div>
+    <p class="exp" id="expSP"><b>Severidade</b> = o tamanho do estrago no sistema (quem testa avalia). <b>Prioridade</b> = a urgência de corrigir (o negócio decide).</p>
+  </section>
+
+  <!-- 10 ANATOMIA DO RELATO -->
+  <section class="slide" id="relato" data-nome="Anatomia do relato">
+    <header class="cab"><span class="cod">// um bom relato de bug</span><h2 class="tit enx">Anatomia de um relato</h2></header>
+    <div class="ficha en" style="--d:200">
+      <div class="c" data-s="1"><b>Título</b><span>v2: média 7,0 aparece como “Recuperação”</span></div>
+      <div class="c" data-s="1"><b>Ambiente</b><span>Escola Nota10 <b>v2</b> · Edge · DEV CODE · 03/12</span></div>
+      <div class="c" data-s="2"><b>Passos</b><ol><li>Abrir componente-media.html</li><li>Digitar 7 · 7 · 7 nas notas</li><li>Clicar em Calcular</li></ol></div>
+      <div class="c" data-s="3"><b>Esperado</b><span>Média: 7,0 · situação <b>Aprovado</b> (média ≥ 6)</span></div>
+      <div class="c" data-s="3"><b>Obtido</b><span>Média: 7,0 · situação <b>Recuperação</b></span></div>
+      <div class="c" data-s="4"><b>Evidência</b><span>Captura do relatório do DEV CODE · caso CT-03</span></div>
+      <div class="c" data-s="4"><b>Classificação</b><span><span class="lbl bug">bug</span><span class="lbl alta">severidade: alta</span><span class="lbl ver">v2</span></span></div>
+    </div>
+    <div class="lado card canto enr" style="--d:400"><div class="icw" data-ic="lampada"></div><h3>Regra de ouro</h3><p><b>Um bug por issue.</b> Fatos, não opinião. Outra pessoa consegue <b>reproduzir</b> só lendo? Então está bom.</p></div>
+  </section>
+
+  <!-- 11 CONSERTE -->
+  <section class="slide" id="conserte" data-nome="Conserte o relato">
+    <header class="cab"><span class="cod">// interativo</span><h2 class="tit enx">Conserte este relato</h2></header>
+    <div class="ruim card canto en" style="--d:200"><h3>❌ Relato ruim</h3>
+      <div class="lin"><b>Título</b>NÃO FUNCIONA!!!</div>
+      <div class="lin"><b>Descrição</b>Fui testar e a média tá errada, arruma aí. Também o botão é feio.</div>
+    </div>
+    <div class="acoes en" style="--d:400"><button class="btn run" id="btnConserta">🔧 Consertar o próximo campo</button><button class="btn" id="btnReinicia">↺ Recomeçar</button></div>
+    <div class="bom card canto en" style="--d:300" id="relBom"><h3>✅ Relato bom</h3><div class="lin" style="color:var(--cinza)">Clique em “Consertar” para melhorar um campo por vez.</div></div>
+  </section>
+
+  <!-- 12 QUIZ 2 -->
+  <section class="slide" id="quiz2" data-nome="Quiz 2">
+    <header class="cab"><span class="cod">// quiz 2</span><h2 class="tit enx">Ciclo e relato</h2></header>
+    <span class="badge-quiz pop">QUIZ</span>
+    <div class="quizbox en" style="--d:200" data-quiz='[
+      {"p":"O dev corrigiu e subiu a v3. Qual o próximo estado do defeito?","o":["Fechado","Reteste","Rejeitado","Novo"],"c":1,"e":"Quem testou confirma na versão nova antes de fechar."},
+      {"p":"No reteste, o bug continua. O que acontece?","o":["Fecha mesmo assim","Abre outra issue igual","Reabre a mesma issue","Apaga a issue"],"c":2,"e":"Reaberto: volta para correção, com o histórico junto."},
+      {"p":"O nome da escola está escrito errado na tela de login. Severidade e prioridade?","o":["Alta e alta","Baixa e alta","Alta e baixa","Baixa e baixa"],"c":1,"e":"Não quebra nada, mas é a primeira coisa que todo mundo vê."},
+      {"p":"Qual campo falta em “Digitei 7, 7, 7 e apareceu Recuperação”?","o":["Obtido","Passos","Resultado esperado e versão","Nenhum"],"c":2,"e":"Sem o esperado e o ambiente, o dev não sabe o que é certo nem onde testar."}
+    ]'></div>
+  </section>
+
+  <!-- 13 GITHUB ISSUE -->
+  <section class="slide" id="issue" data-nome="A issue no GitHub">
+    <header class="cab"><span class="cod">// github issues · no repositório do projeto</span><h2 class="tit enx">O defeito vira issue</h2></header>
+    <div class="gh en" style="--d:200">
+      <div class="topo"><h4>v2: média 7,0 aparece como “Recuperação” <span>#12</span></h4><span class="st" id="issueSt">● Aberta</span><small>dupla Ana e Leo abriu esta issue · 3 comentários</small></div>
+      <div class="corpo">
+        <div class="md">
+          <h5>Ambiente</h5><p>Escola Nota10 <code>v2</code> · Edge · DEV CODE</p>
+          <h5>Passos</h5><ol><li>Abrir <code>componente-media.html</code></li><li>Digitar 7 · 7 · 7</li><li>Clicar em Calcular</li></ol>
+          <h5>Esperado × obtido</h5><p>Aprovado × <b>Recuperação</b> · <code>Texto diferente. Esperado: "Aprovado"; encontrado: "Recuperação".</code></p>
+          <h5>Evidência</h5><p>📎 captura-ct03.png (do relatório do DEV CODE)</p>
+        </div>
+        <div class="side">
+          <div class="it" data-s="1"><b>Responsável (Assignee)</b>👤 dev da equipe</div>
+          <div class="it" data-s="2"><b>Labels</b><span class="lbl bug">bug</span><span class="lbl alta">severidade: alta</span><span class="lbl ver">v2</span></div>
+          <div class="it" data-s="3"><b>Milestone</b>🎯 Entrega v3</div>
+          <div class="it" data-s="4"><b>Projects</b>📋 Quadro de defeitos · <b>Reteste</b></div>
+          <div class="it" data-s="5"><b>Fechamento</b>“Reteste na v3 passou ✅” → <b>Close issue</b></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 14 TEMPLATE -->
+  <section class="slide" id="template" data-nome="Modelo de issue">
+    <header class="cab"><span class="cod">// .github/ISSUE_TEMPLATE/bug.yml</span><h2 class="tit enx">Um modelo para todos</h2></header>
+    <div class="code en" style="--d:200"><span class="f">name</span>: Relato de bug
+<span class="f">description</span>: Achou um defeito? Conte aqui.
+<span class="f">labels</span>: [<span class="s">"bug"</span>]
+<span class="f">body</span>:
+  - <span class="f">type</span>: input
+    <span class="f">attributes</span>: { <span class="f">label</span>: <span class="s">Versão do site</span> }
+  - <span class="f">type</span>: textarea
+    <span class="f">attributes</span>: { <span class="f">label</span>: <span class="s">Passos para reproduzir</span> }
+  - <span class="f">type</span>: textarea
+    <span class="f">attributes</span>: { <span class="f">label</span>: <span class="s">Esperado × obtido</span> }
+  - <span class="f">type</span>: dropdown
+    <span class="f">attributes</span>:
+      <span class="f">label</span>: <span class="s">Severidade</span>
+      <span class="f">options</span>: [<span class="s">Alta</span>, <span class="s">Média</span>, <span class="s">Baixa</span>]</div>
+    <div class="form enr" style="--d:400">
+      <h4>Relato de bug</h4>
+      <label>Versão do site</label><div class="in">v2</div>
+      <label>Passos para reproduzir</label><div class="in alto">1. Abrir componente-media.html 2. Digitar 7 · 7 · 7 3. Calcular</div>
+      <label>Esperado × obtido</label><div class="in alto">Aprovado × Recuperação</div>
+      <label>Severidade</label><div class="in">Alta ▾</div>
+    </div>
+    <p class="rodape" data-s="1">💡 Com o modelo, <b>ninguém esquece um campo</b>. Dá para criar pelo próprio GitHub: <b>Settings → Features → Issues → Set up templates</b>.</p>
+  </section>
+
+  <!-- 15 KANBAN -->
+  <section class="slide" id="kanban" data-nome="Quadro de defeitos">
+    <header class="cab"><span class="cod">// github projects · avance os dias</span><h2 class="tit enx">O quadro de defeitos</h2></header>
+    <div class="quadro en" style="--d:200" id="quadroK"></div>
+    <div class="lado en" style="--d:300">
+      <div class="dia">DIA <span id="diaK">1</span></div>
+      <button class="btn run" id="btnDia">▶ Próximo dia</button>
+      <button class="btn" id="btnDiaR">↺ Recomeçar</button>
+      <p id="txtK">Quatro defeitos achados na v2 e na bugado. Cada cartão é uma issue andando pelo ciclo de vida.</p>
+    </div>
+  </section>
+
+  <!-- 16 METRICAS -->
+  <section class="slide" id="metricas" data-nome="Métricas de defeitos">
+    <header class="cab"><span class="cod">// números que ajudam a decidir</span><h2 class="tit enx">Métricas simples</h2></header>
+    <div class="grade3">
+      <div class="card canto" data-s="1"><h3>Taxa de falha</h3><div class="num">4/20</div><p>casos falharam (exemplo) = <b>20%</b>. Vem direto do relatório do DEV CODE.</p></div>
+      <div class="card canto" data-s="2"><h3>Por severidade</h3>
+        <div class="barras" id="barrasSev">
+          <div>ALTA<i style="background:#b60205" data-w="50"></i><span>2</span></div>
+          <div>MÉDIA<i style="background:#d97706" data-w="25"></i><span>1</span></div>
+          <div>BAIXA<i style="background:#0e8a16" data-w="25"></i><span>1</span></div>
+        </div><p>Onde está o maior estrago.</p></div>
+      <div class="card canto" data-s="3"><h3>Abertos × fechados</h3><div class="num">1 × 3</div><p>e o <b>tempo de correção</b>: quantos dias do Novo ao Fechado.</p></div>
+    </div>
+    <p class="rodape" data-s="4">📊 Métrica serve para <b>decidir</b> (dá para lançar a v3?), nunca para apontar culpado.</p>
+  </section>
+
+  <!-- 17 EMPATIA -->
+  <section class="slide" id="empatia" data-nome="Inteligência emocional">
+    <header class="cab"><span class="cod">// socioemocional · inteligência emocional</span><h2 class="tit enx">Critique o bug, não a pessoa</h2></header>
+    <figure class="foto zoom" style="--d:200"><img src="img/empatia.png" alt="" class="img-fallback"><span class="tag">mesmo time, mesmo objetivo</span></figure>
+    <div class="frases en" style="--d:300">
+      <div class="par"><div class="m">“Seu código tá todo errado.”</div><div class="b">“Na v2, a média 7,0 aparece como Recuperação.”</div></div>
+      <div class="par"><div class="m">“Quem fez isso não testou nada.”</div><div class="b">“Achei 4 falhas na suíte de regressão. Seguem as issues.”</div></div>
+      <div class="par"><div class="m">“Rejeitou meu bug? Absurdo!”</div><div class="b">“Pode me explicar o motivo? Talvez eu tenha entendido errado o requisito.”</div></div>
+      <div class="acoes"><button class="btn run" id="btnFrase">💬 Reescrever a próxima</button><button class="btn" id="btnFraseR">↺</button></div>
+    </div>
+    <p class="rodape" data-s="1">🧘 Bug rejeitado não é derrota: pergunte, leve evidência e aprenda. E quando corrigirem, <b>agradeça</b>.</p>
+  </section>
+
+  <!-- 18 QUIZ FINAL -->
+  <section class="slide" id="quizfinal" data-nome="Quiz final">
+    <header class="cab"><span class="cod">// quiz final</span><h2 class="tit enx">Desafio final</h2></header>
+    <span class="badge-quiz pop">FINAL</span>
+    <div class="quizbox en" style="--d:200" data-quiz='[
+      {"p":"Qual título de issue está melhor?","o":["“Bug”","“NÃO FUNCIONA”","“v2: média 7,0 aparece como Recuperação”","“Arruma a média aí”"],"c":2,"e":"Diz onde, o quê e o sintoma, em uma linha."},
+      {"p":"Quem decide a prioridade de um defeito?","o":["Só o testador","O negócio / líder, junto com a equipe","O DEV CODE","O navegador"],"c":1,"e":"Severidade é técnica; prioridade é decisão de negócio."},
+      {"p":"Achei dois problemas diferentes na mesma tela. Quantas issues?","o":["Uma só","Duas","Nenhuma","Três"],"c":1,"e":"Um bug por issue: cada um tem seu ciclo de vida."},
+      {"p":"No quadro, uma issue saiu de Reteste e voltou para Em correção. Ela foi…","o":["Fechada","Rejeitada","Reaberta","Duplicada"],"c":2,"e":"O reteste falhou: a correção não resolveu."},
+      {"p":"O dev rejeitou seu bug dizendo que é o comportamento esperado. Melhor reação?","o":["Abrir de novo sem falar nada","Brigar no comentário","Perguntar o motivo e conferir o requisito","Desistir de testar"],"c":2,"e":"Inteligência emocional: entender antes de defender."}
+    ]'></div>
+  </section>
+
+  <!-- 19 PRATICA -->
+  <section class="slide" id="pratica" data-nome="Mão na massa">
+    <header class="cab"><span class="cod">// prática · 90 min · DEV CODE + GitHub</span><h2 class="tit enx">Mão na massa: caça e registro</h2></header>
+    <ul class="lista">
+      <li data-s="1">URL base na <b>v2</b> → <b>Executar tudo</b> e abrir o relatório</li>
+      <li data-s="2">Criem o <b>modelo de issue</b> no repositório do projeto</li>
+      <li data-s="3">Cada falha confirmada vira uma <b>issue</b>: passos, esperado, obtido e captura</li>
+      <li data-s="4">Labels de <b>severidade</b>; o líder faz a triagem e define a prioridade</li>
+      <li data-s="5">Montem o quadro no <b>Projects</b>: Novo → Em correção → Reteste → Fechado</li>
+      <li data-s="6">Reteste: URL base na <b>v3</b>, executar de novo e fechar (ou reabrir) 🔁</li>
+    </ul>
+    <div class="dcbox compacto en" style="--d:300" id="dcPratica"></div>
+  </section>
+
+  <!-- 20 FIM -->
+  <section class="slide" id="fim" data-nome="Fim" data-sem-hud>
+    <h1 class="mega"><span class="en">Bug bem relatado</span><br><span class="en destaque" style="--d:200" data-digita="é meio caminho corrigido." data-atraso="600"></span></h1>
+    <p class="prox en" style="--d:900">Próxima aula → <b>Relatório de teste, normas e projeto final</b></p>
+  </section>
+
+</div>
+<script src="deck/deck.js?v=2"></script>
+<script src="deck/devcode.js"></script>
+<script>
+  function confete(n = 60) {
+    const cores = ["#D7141D", "#0A8A94", "#1a1a1a", "#C26A00"];
+    for (let i = 0; i < n; i++) {
+      const c = document.createElement("i");
+      c.className = "confete";
+      c.style.left = Math.random() * 100 + "vw";
+      c.style.background = cores[i % cores.length];
+      c.style.animationDelay = Math.random() * .5 + "s";
+      c.style.animationDuration = 1.2 + Math.random() * 1.2 + "s";
+      document.body.appendChild(c);
+      setTimeout(() => c.remove(), 3000);
+    }
+  }
+  const pare = e => e.stopPropagation();
+  const SITE = "https://lais666.github.io/tsf-site-pratica";
+
+  /* Quiz genérico */
+  document.querySelectorAll("[data-quiz]").forEach(box => {
+    const qs = JSON.parse(box.dataset.quiz);
+    let i = 0, pts = 0;
+    function render() {
+      if (i >= qs.length) {
+        box.innerHTML = `<div class="pergunta">Placar: ${pts}/${qs.length} ${pts === qs.length ? "🏆 Perfeito!" : pts >= qs.length / 2 ? "👏 Mandou bem!" : "📚 Bora revisar!"}</div>
+          <div class="nav"><span>Fim do quiz</span><button class="on" data-reini>↺ Refazer</button></div>`;
+        box.querySelector("[data-reini]").onclick = () => { i = 0; pts = 0; render(); };
+        if (pts === qs.length) confete(90);
+        return;
+      }
+      const q = qs[i];
+      box.innerHTML = `<div class="pergunta">${q.p}</div>
+        <div class="ops">${q.o.map((o, k) => `<button data-k="${k}"><b>${"ABCD"[k]}</b>${o}</button>`).join("")}</div>
+        <div class="explica"></div>
+        <div class="nav"><span>Pergunta ${i + 1} de ${qs.length} · ${pts} ponto(s)</span><button data-prox>Próxima →</button></div>`;
+      const bts = box.querySelectorAll(".ops button");
+      bts.forEach(b => b.onclick = () => {
+        const k = +b.dataset.k;
+        bts.forEach(x => x.disabled = true);
+        bts[q.c].classList.add("certa");
+        if (k === q.c) { pts++; confete(30); } else b.classList.add("errada");
+        const ex = box.querySelector(".explica");
+        ex.innerHTML = (k === q.c ? "✅ <b>Isso!</b> " : "❌ <b>Quase.</b> ") + q.e;
+        ex.classList.add("on");
+        box.querySelector(".nav span").textContent = `Pergunta ${i + 1} de ${qs.length} · ${pts} ponto(s)`;
+        box.querySelector("[data-prox]").classList.add("on");
+      });
+      box.querySelector("[data-prox]").onclick = () => { i++; render(); };
+    }
+    render();
+  });
+
+  /* Da falha ao defeito */
+  const CT03 = [["Abrir página", "componente-media.html", ""], ["Digitar", "id=n1", "7"], ["Digitar", "id=n2", "7"], ["Digitar", "id=n3", "7"], ["Clicar", "id=calcular", ""], ["Verificar texto", "id=resultado", "Média: 7,0"], ["Verificar texto", "id=situacao", "Aprovado"]];
+  const dcFalha = document.getElementById("dcFalha");
+  DC.montar(dcFalha, { url: SITE + "/v2/", suites: [{ nome: "Regressão", casos: ["CT-02 · 2 reprova", "CT-03 · 7 aprova", "CT-07 · 5,9 recuperação"] }], casoSel: 1, caso: "CT-03 · Média 7 aprova", etapas: CT03 });
+  document.getElementById("btnFalha").onclick = async e => {
+    pare(e);
+    ["vira1", "vira2", "vira3"].forEach(id => document.getElementById(id).classList.remove("on"));
+    await DC.executar(dcFalha, [{ ok: true }, { ok: true }, { ok: true }, { ok: true }, { ok: true }, { ok: true }, { ok: false, erro: 'Texto diferente. Esperado: "Aprovado"; encontrado: "Recuperação".' }]);
+    ["vira1", "vira2", "vira3"].forEach((id, k) => setTimeout(() => document.getElementById(id).classList.add("on"), k * 700));
+  };
+
+  /* Ciclo de vida */
+  const ACOES = {
+    N: [["✅ Triagem: é bug", "A", "na", "Líder: confirmou e atribuiu ao dev."], ["🚫 Triagem: não é bug", "X", "nx", "Líder: rejeitado (ou duplicado / adiado)."]],
+    A: [["🛠 Dev começa", "E", "ae", "Dev: começou a corrigir."]],
+    E: [["✔ Dev corrigiu", "C", "ec", "Dev: correção feita no código."]],
+    C: [["🚀 Nova versão no ar", "R", "cr", "Equipe: v3 publicada no ambiente de teste."]],
+    R: [["✅ Reteste passou", "F", "rf", "Testador: passou na v3 → fechou a issue."], ["❌ Reteste falhou", "E", "re", "Testador: continua → REABERTO."]],
+    F: [], X: []
+  };
+  const NOMEC = { N: "NOVO", A: "ATRIBUÍDO", E: "EM CORREÇÃO", C: "CORRIGIDO", R: "RETESTE", F: "FECHADO", X: "REJEITADO" };
+  let estC = "N";
+  const logC = document.getElementById("logC"), acoesC = document.getElementById("acoesC");
+  function desenhaC(trans) {
+    document.querySelectorAll("#grafoC .est").forEach(g => g.classList.toggle("atual", g.dataset.e === estC));
+    document.querySelectorAll("#grafoC path.t").forEach(p => p.classList.toggle("on", p.dataset.t === trans));
+    acoesC.innerHTML = ACOES[estC].map((a, k) => `<button class="btn" data-k="${k}">${a[0]}</button>`).join("") || `<p>${estC === "F" ? "🏁 Fim do ciclo." : "Fim: a issue é fechada sem correção."}</p>`;
+    acoesC.querySelectorAll("button").forEach(b => b.onclick = e => {
+      pare(e); const [, para, t, msg] = ACOES[estC][+b.dataset.k];
+      estC = para; logC.textContent = (logC.textContent.split("\n").slice(-3).join("\n") + `\n${msg}  [${NOMEC[estC]}]`).trim();
+      desenhaC(t); if (estC === "F") confete(50);
+    });
+  }
+  function resetC() { estC = "N"; logC.textContent = "Issue #12 aberta pelo testador  [NOVO]"; desenhaC(); }
+  document.getElementById("resetC").onclick = e => { pare(e); resetC(); };
+  resetC();
+
+  /* Severidade x prioridade */
+  const SP = [
+    ["v2: média 7,0 aparece como Recuperação", "11", "Aluno aprovado acha que ficou de recuperação. Estrago grande e todo mundo vê: <b>corrige já</b>."],
+    ["Nome da escola escrito “Escola Nota1O” no login", "01", "Não quebra nada, mas é a primeira tela que o diretor vê. <b>Baixa severidade, alta prioridade.</b>"],
+    ["Página trava ao colar um nome com 50 mil caracteres (exemplo)", "10", "Trava tudo (estrago alto), mas quase ninguém faz isso. <b>Alta severidade, baixa prioridade.</b>"],
+    ["Botão Salvar 2 px desalinhado", "00", "Ninguém é prejudicado e pode esperar. <b>Baixa e baixa.</b>"]
+  ];
+  const bugsSP = document.getElementById("bugsSP");
+  function montaSP() {
+    bugsSP.innerHTML = SP.map(([t], k) => `<button data-k="${k}">🐞 ${t}</button>`).join("");
+    document.querySelectorAll("#quad .chip").forEach(c => c.remove());
+    document.getElementById("expSP").innerHTML = "<b>Severidade</b> = o tamanho do estrago no sistema (quem testa avalia). <b>Prioridade</b> = a urgência de corrigir (o negócio decide).";
+    let n = 0;
+    bugsSP.querySelectorAll("button").forEach(b => b.onclick = e => {
+      pare(e); const [t, q, x] = SP[+b.dataset.k]; b.disabled = true; n++;
+      const c = document.createElement("div"); c.className = "chip"; c.textContent = t;
+      document.querySelector(`#quad [data-q="${q}"]`).appendChild(c);
+      document.getElementById("expSP").innerHTML = x;
+      if (n === SP.length) confete(40);
+    });
+  }
+  montaSP();
+
+  /* Conserte o relato */
+  const BOM = [["Título", "v2: média 7,0 aparece como “Recuperação”"], ["Ambiente", "Escola Nota10 v2 · Edge · DEV CODE"], ["Passos", "1. Abrir componente-media.html · 2. Digitar 7 · 7 · 7 · 3. Calcular"], ["Esperado × obtido", "Aprovado × Recuperação"], ["Evidência", "Captura do relatório do DEV CODE (CT-03)"], ["E o botão feio?", "Outra issue, separada: um bug por issue 😉"]];
+  let nBom = 0;
+  const relBom = document.getElementById("relBom");
+  const iniBom = '<h3>✅ Relato bom</h3><div class="lin" style="color:var(--cinza)">Clique em “Consertar” para melhorar um campo por vez.</div>';
+  document.getElementById("btnConserta").onclick = e => {
+    pare(e);
+    if (nBom === 0) relBom.innerHTML = "<h3>✅ Relato bom</h3>";
+    if (nBom >= BOM.length) return;
+    const [k, v] = BOM[nBom++]; const d = document.createElement("div"); d.className = "lin nova"; d.innerHTML = `<b>${k}</b>${v}`; relBom.appendChild(d);
+    if (nBom === BOM.length) confete(50);
+  };
+  document.getElementById("btnReinicia").onclick = e => { pare(e); nBom = 0; relBom.innerHTML = iniBom; };
+
+  /* Kanban */
+  const COLS = ["Novo", "Em correção", "Reteste", "Fechado"];
+  const TKS = [["#12", "Média 7,0 vira Recuperação", "alta"], ["#13", "Senha aparece ao digitar (bugado)", "alta"], ["#14", "Nome da escola com erro (exemplo)", "baixa"], ["#15", "Salvar demora 3 s (bugado)", "media"]];
+  // posição de cada cartão (coluna) por dia; 1 = reaberto
+  const DIAS = [[0, 0, 0, 0], [1, 1, 0, 0], [2, 2, 1, 1], [3, 1, 2, 2], [3, 2, 3, 3], [3, 3, 3, 3]];
+  const REAB = { 3: [1] };
+  const TXT = ["Quatro defeitos achados na v2 e na bugado. Cada cartão é uma issue andando pelo ciclo.", "Triagem feita: os dois de severidade alta vão para correção primeiro.", "Nova versão no ar: #12 e #13 vão para reteste; #14 e #15 entram em correção.", "#12 passou e fechou. #13 <b>falhou no reteste</b>: reaberto, volta para correção.", "#13 corrigido de novo; #14 e #15 fecharam.", "🏁 Tudo fechado. Agora sim: dá para lançar a v3."];
+  let dia = 0;
+  const quadroK = document.getElementById("quadroK");
+  function desenhaK() {
+    quadroK.innerHTML = COLS.map((c, ci) => {
+      const cards = TKS.map((t, k) => [t, k]).filter(([, k]) => DIAS[dia][k] === ci);
+      return `<div class="col"><h4>${c}<i>${cards.length}</i></h4>${cards.map(([t, k]) => `<div class="tk ${(REAB[dia] || []).includes(k) ? "reab" : ""}"><small>${t[0]} <span class="lbl ${t[2]}" style="font-size:12px;padding:4px 8px;margin:0 0 0 6px">${t[2] === "media" ? "média" : t[2]}</span></small>${t[1]}</div>`).join("")}</div>`;
+    }).join("");
+    document.getElementById("diaK").textContent = dia + 1;
+    document.getElementById("txtK").innerHTML = TXT[dia];
+  }
+  document.getElementById("btnDia").onclick = e => { pare(e); if (dia < DIAS.length - 1) { dia++; desenhaK(); if (dia === DIAS.length - 1) confete(60); } };
+  document.getElementById("btnDiaR").onclick = e => { pare(e); dia = 0; desenhaK(); };
+  desenhaK();
+
+  /* Métricas: barras crescem ao aparecer */
+  Deck.on("metricas", { entra() { setTimeout(() => document.querySelectorAll("#barrasSev i").forEach(i => i.style.width = i.dataset.w + "%"), 300); }, sai() { document.querySelectorAll("#barrasSev i").forEach(i => i.style.width = 0); } });
+
+  /* Empatia */
+  let nFr = 0;
+  const pares = document.querySelectorAll("#empatia .par");
+  document.getElementById("btnFrase").onclick = e => { pare(e); if (nFr < pares.length) { pares[nFr++].classList.add("on"); if (nFr === pares.length) confete(40); } };
+  document.getElementById("btnFraseR").onclick = e => { pare(e); nFr = 0; pares.forEach(p => p.classList.remove("on")); };
+
+  DC.montar(document.getElementById("dcPratica"), { url: SITE + "/v2/", suites: [{ nome: "Smoke", casos: ["Login ok"] }, { nome: "Regressão", casos: ["CT-02 · 2 reprova", "CT-03 · 7 aprova", "CT-06 · 6 aprova", "CT-07 · 5,9 recuperação"] }], suiteSel: 1, casoSel: 1, caso: "CT-03 · Média 7 aprova", etapas: CT03 });
+
+  Deck.on("fim", { entra() { setTimeout(() => confete(80), 1800); } });
+</script>
+</body>
+</html>
